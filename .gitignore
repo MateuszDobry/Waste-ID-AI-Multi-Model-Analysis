@@ -1,2 +1,8 @@
 data/
 dataset/
+venv/
+*.pth
+*.jpg
+*.png
+*.csv
+**/__pycache__/
