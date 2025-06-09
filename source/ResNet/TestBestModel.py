@@ -8,7 +8,7 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 from ResNet.ResNetTrainer import ResNetTrainer  
 trainer = ResNetTrainer(num_classes=6, learning_rate=0.001, device=device)
 model = trainer.model
-model.load_state_dict(torch.load('best_trash_model.pth', map_location=device))
+model.load_state_dict(torch.load('best_resnet.pth', map_location=device))
 model.eval()
 
 # 2. Transofrmations same as in validation

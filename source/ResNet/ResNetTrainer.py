@@ -239,7 +239,7 @@ class ResNetTrainer:
             # Save best model
             if val_acc > best_val_acc:
                 best_val_acc = val_acc
-                torch.save(self.model.state_dict(), 'best_trash_model.pth')
+                torch.save(self.model.state_dict(), 'best_resnet.pth')
                 print(f"New best model saved! Validation accuracy: {val_acc:.2f}%")
         
         print(f"\nTraining completed! Best validation accuracy: {best_val_acc:.2f}%")
@@ -248,7 +248,7 @@ class ResNetTrainer:
     def test(self):
         """Test the model on test set"""
         # Load best model
-        self.model.load_state_dict(torch.load('best_trash_model.pth'))
+        self.model.load_state_dict(torch.load('best_resnet.pth'))
         self.model.eval()
         
         correct = 0
@@ -306,5 +306,5 @@ class ResNetTrainer:
         ax2.legend()
         
         plt.tight_layout()
-        plt.savefig('training_history.png')
+        plt.savefig('training_history_resnet.png')
         plt.show()

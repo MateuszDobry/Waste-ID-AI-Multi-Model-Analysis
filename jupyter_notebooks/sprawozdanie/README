@@ -1,0 +1,5 @@
+konwert jupytera do html (a potem z przegladarki do pdf, idk nie znalazlem sensowniejszego rozwiazania a wynik wyglada ok)
+
+wasze części po prostu piszcie edytując jupyter notebook a ja najwyżej potem wygeneruje PDF
+
+jupyter nbconvert --to html .\jupyter_notebooks\sprawozdanie\Sprawozdanie.ipynb
