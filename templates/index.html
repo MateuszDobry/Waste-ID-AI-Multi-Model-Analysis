@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Klasyfikator Śmieci</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .upload-form {
+            margin-bottom: 30px;
+        }
+        .file-input,
+        .select-input {
+            margin: 10px 0;
+            padding: 10px;
+            border: 2px dashed #ddd;
+            border-radius: 5px;
+            text-align: center;
+        }
+        input[type="file"] {
+            margin: 10px 0;
+        }
+        select {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            width: 100%;
+            font-size: 16px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 5px;
+            display: none;
+        }
+        .result.success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .result.error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .preview {
+            max-width: 100%;
+            max-height: 300px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .loading {
+            text-align: center;
+            color: #007bff;
+            display: none;
+        }
+        .probabilities {
+            margin-top: 15px;
+        }
+        .probability-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 5px 0;
+            padding: 5px;
+            background-color: #f8f9fa;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Klasyfikator Śmieci</h1>
+        
+        <form id="uploadForm" class="upload-form">
+            <div class="file-input">
+                <label for="imageFile">Wybierz zdjęcie śmieci do klasyfikacji:</label>
+                <br><br>
+                <input type="file" id="imageFile" name="image" accept="image/*" required>
+            </div>
+            <div class="select-input">
+                <label for="modelSelect">Wybierz model:</label>
+                <br><br>
+                <select id="modelSelect" name="model">
+                    <option value="1">ResNet</option>
+                    <option value="2">Drugi</option>
+                    <option value="3">Trzeci</option>
+                </select>
+            </div>
+            <img id="preview" class="preview" style="display: none;">
+            <button type="submit" id="submitBtn">Klasyfikuj obraz</button>
+        </form>
+        
+        <div class="loading" id="loading">
+            <h3>Przetwarzanie obrazu...</h3>
+            <p>Proszę czekać, model analizuje obraz.</p>
+        </div>
+        
+        <div id="result" class="result">
+            <h3>Wynik klasyfikacji:</h3>
+            <div id="resultContent"></div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('uploadForm');
+        const fileInput = document.getElementById('imageFile');
+        const modelSelect = document.getElementById('modelSelect');
+        const preview = document.getElementById('preview');
+        const result = document.getElementById('result');
+        const loading = document.getElementById('loading');
+        const submitBtn = document.getElementById('submitBtn');
+
+        // Podgląd obrazu
+        fileInput.addEventListener('change', function(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Obsługa formularza
+        form.addEventListener('submit', async function(event) {
+            event.preventDefault();
+            
+            const formData = new FormData();
+            const file = fileInput.files[0];
+            const selectedModel = modelSelect.value;
+            
+            if (!file) {
+                alert('Proszę wybrać plik!');
+                return;
+            }
+            
+            formData.append('image', file);
+            formData.append('model', selectedModel);
+            
+            // Pokaż loading
+            loading.style.display = 'block';
+            result.style.display = 'none';
+            submitBtn.disabled = true;
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showResult(data, 'success');
+                } else {
+                    showResult(data, 'error');
+                }
+            } catch (error) {
+                showResult({error: 'Błąd połączenia z serwerem'}, 'error');
+            } finally {
+                loading.style.display = 'none';
+                submitBtn.disabled = false;
+            }
+        });
+
+        function showResult(data, type) {
+            const resultContent = document.getElementById('resultContent');
+            result.className = `result ${type}`;
+            
+            if (type === 'success') {
+                let probabilitiesHtml = '';
+                if (data.all_probabilities) {
+                    probabilitiesHtml = '<div class="probabilities"><h4>Wszystkie prawdopodobieństwa:</h4>';
+                    for (const [className, prob] of Object.entries(data.all_probabilities)) {
+                        const percentage = (prob * 100).toFixed(2);
+                        probabilitiesHtml += `
+                            <div class="probability-item">
+                                <span>${className}</span>
+                                <span>${percentage}%</span>
+                            </div>
+                        `;
+                    }
+                    probabilitiesHtml += '</div>';
+                }
+                
+                resultContent.innerHTML = `
+                    <h4>Przewidywana klasa: ${data.class_name}</h4>
+                    <p><strong>ID klasy:</strong> ${data.predicted_class}</p>
+                    <p><strong>Pewność:</strong> ${(data.confidence * 100).toFixed(2)}%</p>
+                    ${probabilitiesHtml}
+                `;
+            } else {
+                resultContent.innerHTML = `<p><strong>Błąd:</strong> ${data.error}</p>`;
+            }
+            
+            result.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
