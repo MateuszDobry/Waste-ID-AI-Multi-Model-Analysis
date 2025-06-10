@@ -1,1 +1,1 @@
-ÿþ
+cool ai project
